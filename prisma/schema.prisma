@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum SubscriptionStatus {
+  FREE
+  PRO
+  PREMIUM
+  EDUCATION
+}
+
+enum ChatMode {
+  QUICK
+  STUDY
+  MULTI_PERSPECTIVE
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum SourceType {
+  PRIMARY_DOCUMENT
+  ACADEMIC_BOOK
+  JOURNAL_ARTICLE
+  ENCYCLOPEDIA
+  EDUCATIONAL_RESOURCE
+  NEWS_COMMENTARY
+  OTHER
+}
+
+enum ReliabilityLevel {
+  A
+  B
+  C
+  D
+  E
+}
+
+model User {
+  id                 String             @id @default(cuid())
+  name               String?
+  email              String             @unique
+  emailVerified      DateTime?
+  image              String?
+  role               UserRole           @default(USER)
+  subscriptionStatus SubscriptionStatus @default(FREE)
+  country            String?
+  language           String             @default("en")
+  conversations      Conversation[]
+  usageEvents        UsageEvent[]
+  accounts           Account[]
+  sessions           Session[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model Conversation {
+  id        String      @id @default(cuid())
+  userId    String?
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  title     String?
+  mode      ChatMode    @default(QUICK)
+  messages  Message[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           MessageRole
+  content        String
+  sources        Json?
+  riskLevel      String?
+  model          String?
+  tokenUsage     Json?
+  createdAt      DateTime     @default(now())
+}
+
+model Topic {
+  id             String   @id @default(cuid())
+  title          String
+  slug           String   @unique
+  summary        String
+  content        String
+  isFree         Boolean  @default(false)
+  tags           String[]
+  relatedPeople  String[]
+  relatedEvents  String[]
+  sourceIds      String[]
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model TimelineEvent {
+  id             String   @id @default(cuid())
+  yearStart      Int
+  yearEnd        Int?
+  title          String
+  stage          String
+  location       String?
+  summary        String
+  content        String?
+  significance   String?
+  controversy    String?
+  relatedPeople  String[]
+  relatedTopics  String[]
+  sources        String[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model GlossaryTerm {
+  id                 String   @id @default(cuid())
+  english            String
+  chineseSimplified  String
+  chineseTraditional String?
+  pinyin             String?
+  definition         String
+  historicalContext  String?
+  exampleSentence    String?
+  relatedEvents      String[]
+  relatedPeople      String[]
+  createdAt          DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model KnowledgeSource {
+  id               String           @id @default(cuid())
+  title            String
+  author           String?
+  year             Int?
+  type             SourceType
+  url              String?
+  language         String           @default("en")
+  reliabilityLevel ReliabilityLevel @default(C)
+  summary          String?
+  content          String?
+  tags             String[]
+  isActive         Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model UsageEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  eventType String
+  metadata  Json?
+  createdAt DateTime @default(now())
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
